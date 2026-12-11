@@ -1,6 +1,4 @@
 namespace CourseDemo.Domain;
-
-/// <summary>Незмінна назва майстер-класу, рівна за значенням.</summary>
 public sealed record WorkshopTitle
 {
     public string Value { get; }

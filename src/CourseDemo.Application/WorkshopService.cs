@@ -7,8 +7,6 @@ public sealed record WorkshopDto(Guid Id, string Title, string Description, int 
 public sealed class WorkshopNotFoundException() : Exception("Майстер-клас не знайдено.");
 
 public sealed class ConcurrentChangeException() : Exception("Дані майстер-класу змінилися паралельно. Оновіть сторінку та повторіть запит.");
-
-/// <summary>Сценарії: завантажити агрегат, виконати доменну дію та зберегти результат.</summary>
 public sealed class WorkshopService(IWorkshopStore store)
 {
     public async Task<IReadOnlyList<WorkshopDto>> List(CancellationToken ct = default) =>

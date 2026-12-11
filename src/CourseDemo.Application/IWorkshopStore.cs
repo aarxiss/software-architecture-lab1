@@ -1,8 +1,6 @@
 using CourseDemo.Domain;
 
 namespace CourseDemo.Application;
-
-/// <summary>Контракт зберігання, потрібний сценаріям Application.</summary>
 public interface IWorkshopStore
 {
     Task<IReadOnlyList<Workshop>> List(CancellationToken ct);

@@ -2,8 +2,6 @@ using CourseDemo.Application;
 using CourseDemo.Domain;
 using CourseDemo.Infrastructure;
 using Microsoft.EntityFrameworkCore;
-
-// Точка складання: налаштовуємо SQLite, залежності та HTTP API.
 var builder = WebApplication.CreateBuilder(args);
 var databasePath = builder.Configuration["DemoDatabase"]
     ?? Path.Combine(builder.Environment.ContentRootPath, "workshops.db");
@@ -51,6 +49,4 @@ app.MapPost("/workshops/{id:guid}/registrations", (Guid id, RegisterAttendeeRequ
 app.Run();
 
 public sealed record CreateWorkshopRequest(string? Title, string? Description, int Capacity);
-
-/// <summary>Контракт інтеграції з контекстом Attendee Registry: передається лише його Id.</summary>
 public sealed record RegisterAttendeeRequest(Guid AttendeeId);

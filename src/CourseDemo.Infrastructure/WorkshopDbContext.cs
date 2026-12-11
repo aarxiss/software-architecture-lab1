@@ -2,8 +2,6 @@ using CourseDemo.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace CourseDemo.Infrastructure;
-
-/// <summary>EF Core mapping for the workshop aggregate.</summary>
 public sealed class WorkshopDbContext(DbContextOptions<WorkshopDbContext> options) : DbContext(options)
 {
     public DbSet<Workshop> Workshops => Set<Workshop>();

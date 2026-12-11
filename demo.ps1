@@ -1,4 +1,3 @@
-# Надсилає справжні HTTP-запити до локального API.
 param([string]$BaseUrl = 'http://localhost:5080', [switch]$StepByStep)
 $ErrorActionPreference = 'Stop'
 function Next-Step { if ($StepByStep) { Read-Host 'Enter - наступний крок' | Out-Null } }

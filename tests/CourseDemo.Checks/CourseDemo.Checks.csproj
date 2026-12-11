@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Окремий виконуваний проєкт перевірок. Має доступ до всіх внутрішніх шарів через Infrastructure. -->
-  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+<PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
   <ItemGroup><ProjectReference Include="../../src/CourseDemo.Infrastructure/CourseDemo.Infrastructure.csproj" /></ItemGroup>
 </Project>

@@ -3,8 +3,6 @@ using CourseDemo.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace CourseDemo.Infrastructure;
-
-/// <summary>Зберігає агрегати Workshop через EF Core та SQLite.</summary>
 public sealed class SqliteWorkshopStore(WorkshopDbContext db) : IWorkshopStore
 {
     public async Task<IReadOnlyList<Workshop>> List(CancellationToken ct) =>

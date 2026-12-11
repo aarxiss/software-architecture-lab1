@@ -1,6 +1,4 @@
 namespace CourseDemo.Domain;
-
-/// <summary>Корінь агрегату майстер-класу. Захищає правила реєстрації учасників.</summary>
 public sealed class Workshop : Entity
 {
     private readonly List<Registration> _registrations = [];

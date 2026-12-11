@@ -1,9 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Реалізує контракти Application; саме сюди додаємо технічні пакети БД. -->
-  <ItemGroup>
+<ItemGroup>
     <ProjectReference Include="../CourseDemo.Application/CourseDemo.Application.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.11" />
-    <!-- Явно обираємо оновлену нативну залежність SQLite замість старої транзитивної. -->
-    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
+<PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
   </ItemGroup>
 </Project>
