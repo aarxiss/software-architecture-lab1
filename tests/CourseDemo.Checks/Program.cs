@@ -34,6 +34,8 @@ Check(entity.Describe() == "Гончарство: 1/1", "Поліморфний 
 
 var file = Path.Combine(Path.GetTempPath(), $"workshop-check-{Guid.NewGuid():N}.db");
 var publishedEvents = new RecordingEventPublisher();
+var fixedTime = new DateTimeOffset(2026, 12, 11, 12, 0, 0, TimeSpan.Zero);
+var clock = new FixedTimeProvider(fixedTime);
 var options = new DbContextOptionsBuilder<WorkshopDbContext>().UseSqlite($"Data Source={file};Pooling=False").Options;
 try
 {
@@ -41,13 +43,13 @@ try
     await using (var db = new WorkshopDbContext(options))
     {
         await db.Database.EnsureCreatedAsync();
-        var service = new WorkshopService(new SqliteWorkshopStore(db), publishedEvents);
+        var service = new WorkshopService(new SqliteWorkshopStore(db), publishedEvents, clock);
         id = (await service.Create("Кераміка для початківців", "Практика", 2)).Id;
         await service.Register(id, attendee);
     }
     await using (var db = new WorkshopDbContext(options))
     {
-        var service = new WorkshopService(new SqliteWorkshopStore(db), new RecordingEventPublisher());
+        var service = new WorkshopService(new SqliteWorkshopStore(db), new RecordingEventPublisher(), clock);
         var saved = await service.Get(id);
         Check(saved.AttendeeIds.SequenceEqual(new[] { attendee }), "Реєстрація збережена після повторного відкриття БД");
         try { await service.Register(id, attendee); throw new Exception("Duplicate accepted after reload"); }
@@ -58,9 +60,14 @@ try
 
     Check(publishedEvents.Events.OfType<WorkshopCreatedEvent>().Any(x => x.WorkshopId == id),
         "Після збереження майстер-класу опубліковано подію створення");
+    Check(publishedEvents.Events.OfType<WorkshopCreatedEvent>().Single(x => x.WorkshopId == id).OccurredAtUtc == fixedTime,
+        "Час події створення отримано через абстракцію годинника");
     Check(publishedEvents.Events.OfType<AttendeeRegisteredToWorkshopEvent>()
             .Any(x => x.WorkshopId == id && x.AttendeeId == attendee),
         "Після збереження реєстрації опубліковано подію учасника");
+    Check(publishedEvents.Events.OfType<AttendeeRegisteredToWorkshopEvent>()
+            .Single(x => x.WorkshopId == id && x.AttendeeId == attendee).OccurredAtUtc == fixedTime,
+        "Час події реєстрації отримано через абстракцію годинника");
 
     await using var first = new WorkshopDbContext(options);
     await using var second = new WorkshopDbContext(options);
@@ -74,7 +81,7 @@ try
     try { await secondStore.Save(default); throw new Exception("Concurrent update accepted"); }
     catch (ConcurrentChangeException) { Check(true, "Паралельна реєстрація не створює зайвих місць"); }
     await using var verify = new WorkshopDbContext(options);
-    Check((await new WorkshopService(new SqliteWorkshopStore(verify), new RecordingEventPublisher()).Get(id)).AttendeeIds.Length == 2,
+    Check((await new WorkshopService(new SqliteWorkshopStore(verify), new RecordingEventPublisher(), clock).Get(id)).AttendeeIds.Length == 2,
         "Після конфлікту у БД залишаються дві реєстрації");
 }
 finally { if (File.Exists(file)) File.Delete(file); }
@@ -90,4 +97,9 @@ sealed class RecordingEventPublisher : IEventPublisher
         Events.Add(eventData);
         return Task.CompletedTask;
     }
+}
+
+sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => now;
 }

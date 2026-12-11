@@ -50,4 +50,11 @@ API реєструє `EventPublisher`, який знаходить обробн�
 
 ## Перевірка
 
-Команда `dotnet run --project tests/CourseDemo.Checks` запускає 16 консольних перевірок: доменні правила, відновлення даних, паралельне оновлення та публікацію двох подій після сценаріїв створення і реєстрації. Це окремий console-проєкт, `dotnet test` тут не використовується.
+Команда `dotnet run --project tests/CourseDemo.Checks` запускає 18 консольних перевірок: доменні правила, відновлення даних, паралельне оновлення, публікацію подій і фіксований час подій через `TimeProvider`. Це окремий console-проєкт, `dotnet test` тут не використовується.
+## SOLID refactoring
+
+For practical work 3, startup responsibilities were split into focused components. `Program.cs` now wires services and middleware; `WorkshopDatabaseInitializer` creates the database and sample row; `WorkshopExceptionMiddleware` converts known application errors to HTTP responses; and `WorkshopEndpoints` contains the HTTP route declarations. This keeps endpoint changes, startup data setup, and error translation in separate places.
+
+`WorkshopService` previously read timestamps from `DateTimeOffset.UtcNow` directly. It now receives `TimeProvider`, an abstraction supplied by dependency injection, and uses it when publishing events. This keeps event timing deterministic in checks and avoids binding application logic to the machine clock.
+
+The existing behavior remains the same: the sample workshop is created on an empty database, HTTP routes and status codes stay in place, and events are still published after successful saves.

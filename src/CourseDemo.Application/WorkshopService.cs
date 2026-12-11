@@ -8,7 +8,10 @@ public sealed record WorkshopDto(Guid Id, string Title, string Description, int 
 public sealed class WorkshopNotFoundException() : Exception("Майстер-клас не знайдено.");
 
 public sealed class ConcurrentChangeException() : Exception("Дані майстер-класу змінилися паралельно. Оновіть сторінку та повторіть запит.");
-public sealed class WorkshopService(IWorkshopStore store, IEventPublisher eventPublisher)
+public sealed class WorkshopService(
+    IWorkshopStore store,
+    IEventPublisher eventPublisher,
+    TimeProvider timeProvider)
 {
     public async Task<IReadOnlyList<WorkshopDto>> List(CancellationToken ct = default) =>
         (await store.List(ct)).Select(ToDto).ToArray();
@@ -22,7 +25,7 @@ public sealed class WorkshopService(IWorkshopStore store, IEventPublisher eventP
         await store.Add(workshop, ct);
         await store.Save(ct);
         await eventPublisher.Publish(new WorkshopCreatedEvent(workshop.Id, workshop.Title.Value,
-            workshop.Capacity, DateTimeOffset.UtcNow), ct);
+            workshop.Capacity, timeProvider.GetUtcNow()), ct);
         return ToDto(workshop);
     }
 
@@ -32,7 +35,7 @@ public sealed class WorkshopService(IWorkshopStore store, IEventPublisher eventP
         workshop.RegisterAttendee(attendeeId);
         await store.Save(ct);
         await eventPublisher.Publish(new AttendeeRegisteredToWorkshopEvent(workshop.Id, attendeeId,
-            DateTimeOffset.UtcNow), ct);
+            timeProvider.GetUtcNow()), ct);
         return ToDto(workshop);
     }
 
