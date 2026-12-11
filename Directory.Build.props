@@ -1,8 +1,6 @@
 <Project>
-  <!-- Спільні параметри для всіх проєктів у підпапках: не дублюємо їх у кожному csproj. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <!-- Додає типові using автоматично; nullable допомагає виявляти можливі null. -->
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
