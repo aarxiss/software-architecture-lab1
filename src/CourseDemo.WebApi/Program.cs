@@ -1,6 +1,8 @@
 using CourseDemo.Application;
 using CourseDemo.Domain;
 using CourseDemo.Infrastructure;
+using CourseDemo.Application.Events;
+using CourseDemo.WebApi.Events;
 using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 var databasePath = builder.Configuration["DemoDatabase"]
@@ -8,6 +10,9 @@ var databasePath = builder.Configuration["DemoDatabase"]
 builder.Services.AddDbContext<WorkshopDbContext>(options => options.UseSqlite($"Data Source={databasePath}"));
 builder.Services.AddScoped<IWorkshopStore, SqliteWorkshopStore>();
 builder.Services.AddScoped<WorkshopService>();
+builder.Services.AddScoped<IEventPublisher, EventPublisher>();
+builder.Services.AddScoped<IEventHandler<WorkshopCreatedEvent>, WorkshopCreatedLogHandler>();
+builder.Services.AddScoped<IEventHandler<AttendeeRegisteredToWorkshopEvent>, AttendeeRegisteredLogHandler>();
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())

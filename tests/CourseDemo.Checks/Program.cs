@@ -1,4 +1,5 @@
 using CourseDemo.Application;
+using CourseDemo.Application.Events;
 using CourseDemo.Domain;
 using CourseDemo.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -32,6 +33,7 @@ Entity entity = workshop;
 Check(entity.Describe() == "Гончарство: 1/1", "Поліморфний Describe повертає стан агрегату");
 
 var file = Path.Combine(Path.GetTempPath(), $"workshop-check-{Guid.NewGuid():N}.db");
+var publishedEvents = new RecordingEventPublisher();
 var options = new DbContextOptionsBuilder<WorkshopDbContext>().UseSqlite($"Data Source={file};Pooling=False").Options;
 try
 {
@@ -39,13 +41,13 @@ try
     await using (var db = new WorkshopDbContext(options))
     {
         await db.Database.EnsureCreatedAsync();
-        var service = new WorkshopService(new SqliteWorkshopStore(db));
+        var service = new WorkshopService(new SqliteWorkshopStore(db), publishedEvents);
         id = (await service.Create("Кераміка для початківців", "Практика", 2)).Id;
         await service.Register(id, attendee);
     }
     await using (var db = new WorkshopDbContext(options))
     {
-        var service = new WorkshopService(new SqliteWorkshopStore(db));
+        var service = new WorkshopService(new SqliteWorkshopStore(db), new RecordingEventPublisher());
         var saved = await service.Get(id);
         Check(saved.AttendeeIds.SequenceEqual(new[] { attendee }), "Реєстрація збережена після повторного відкриття БД");
         try { await service.Register(id, attendee); throw new Exception("Duplicate accepted after reload"); }
@@ -53,6 +55,12 @@ try
         try { await service.Get(Guid.NewGuid()); throw new Exception("Missing workshop accepted"); }
         catch (WorkshopNotFoundException) { Check(true, "Відсутній майстер-клас повертає доменну помилку"); }
     }
+
+    Check(publishedEvents.Events.OfType<WorkshopCreatedEvent>().Any(x => x.WorkshopId == id),
+        "Після збереження майстер-класу опубліковано подію створення");
+    Check(publishedEvents.Events.OfType<AttendeeRegisteredToWorkshopEvent>()
+            .Any(x => x.WorkshopId == id && x.AttendeeId == attendee),
+        "Після збереження реєстрації опубліковано подію учасника");
 
     await using var first = new WorkshopDbContext(options);
     await using var second = new WorkshopDbContext(options);
@@ -66,9 +74,20 @@ try
     try { await secondStore.Save(default); throw new Exception("Concurrent update accepted"); }
     catch (ConcurrentChangeException) { Check(true, "Паралельна реєстрація не створює зайвих місць"); }
     await using var verify = new WorkshopDbContext(options);
-    Check((await new WorkshopService(new SqliteWorkshopStore(verify)).Get(id)).AttendeeIds.Length == 2,
+    Check((await new WorkshopService(new SqliteWorkshopStore(verify), new RecordingEventPublisher()).Get(id)).AttendeeIds.Length == 2,
         "Після конфлікту у БД залишаються дві реєстрації");
 }
 finally { if (File.Exists(file)) File.Delete(file); }
 
 Console.WriteLine($"Усі {passed} перевірок пройдено.");
+
+sealed class RecordingEventPublisher : IEventPublisher
+{
+    public List<object> Events { get; } = [];
+
+    public Task Publish<TEvent>(TEvent eventData, CancellationToken ct = default) where TEvent : notnull
+    {
+        Events.Add(eventData);
+        return Task.CompletedTask;
+    }
+}
