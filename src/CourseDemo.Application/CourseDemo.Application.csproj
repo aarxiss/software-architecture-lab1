@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Сценарії використовують Domain, але не знають реалізацію збереження. -->
+  <ItemGroup><ProjectReference Include="../CourseDemo.Domain/CourseDemo.Domain.csproj" /></ItemGroup>
+</Project>

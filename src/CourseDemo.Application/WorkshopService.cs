@@ -1,0 +1,38 @@
+using CourseDemo.Domain;
+
+namespace CourseDemo.Application;
+
+public sealed record WorkshopDto(Guid Id, string Title, string Description, int Capacity, Guid[] AttendeeIds);
+
+public sealed class WorkshopNotFoundException() : Exception("Майстер-клас не знайдено.");
+
+public sealed class ConcurrentChangeException() : Exception("Дані майстер-класу змінилися паралельно. Оновіть сторінку та повторіть запит.");
+
+/// <summary>Сценарії: завантажити агрегат, виконати доменну дію та зберегти результат.</summary>
+public sealed class WorkshopService(IWorkshopStore store)
+{
+    public async Task<IReadOnlyList<WorkshopDto>> List(CancellationToken ct = default) =>
+        (await store.List(ct)).Select(ToDto).ToArray();
+
+    public async Task<WorkshopDto> Get(Guid id, CancellationToken ct = default) =>
+        ToDto(await store.Find(id, ct) ?? throw new WorkshopNotFoundException());
+
+    public async Task<WorkshopDto> Create(string? title, string? description, int capacity, CancellationToken ct = default)
+    {
+        var workshop = new Workshop(new WorkshopTitle(title), description, capacity);
+        await store.Add(workshop, ct);
+        await store.Save(ct);
+        return ToDto(workshop);
+    }
+
+    public async Task<WorkshopDto> Register(Guid workshopId, Guid attendeeId, CancellationToken ct = default)
+    {
+        var workshop = await store.Find(workshopId, ct) ?? throw new WorkshopNotFoundException();
+        workshop.RegisterAttendee(attendeeId);
+        await store.Save(ct);
+        return ToDto(workshop);
+    }
+
+    private static WorkshopDto ToDto(Workshop workshop) => new(workshop.Id, workshop.Title.Value,
+        workshop.Description, workshop.Capacity, workshop.Registrations.Select(x => x.AttendeeId).ToArray());
+}
